@@ -11,6 +11,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+
 // MongoDB connection
 mongoose.connect('mongodb://localhost:27017/signup-app')
   .then(() => {
@@ -464,3 +465,4 @@ app.listen(5000, () => {
   console.log('✅ Signup endpoint: http://localhost:5000/api/signup');
   console.log('✅ Login endpoint: http://localhost:5000/api/login');
 });
+
