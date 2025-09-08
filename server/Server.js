@@ -144,6 +144,38 @@ app.post('/api/orders', async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields: userId and items are required' });
     }
 
+    // Validate payment method
+    const validPaymentMethods = ['card', 'upi', 'cod'];
+    if (!paymentMethod || !validPaymentMethods.includes(paymentMethod)) {
+      return res.status(400).json({ error: 'Invalid payment method' });
+    }
+
+    // Validate shipping address
+    if (!shippingAddress) {
+      return res.status(400).json({ error: 'Shipping address is required' });
+    }
+    const { fullName, address, city, state, phone } = shippingAddress;
+    // Normalize phone to digits and handle +91 prefix
+    const digitsOnly = (phone || '').replace(/\D/g, '');
+    const normalizedPhone = digitsOnly.length === 12 && digitsOnly.startsWith('91')
+      ? digitsOnly.slice(2)
+      : digitsOnly;
+    const mobileOk = /^\d{10}$/.test(normalizedPhone);
+    const addressOk = (address || '').trim().length >= 10;
+    const cityOk = /^[A-Za-z\s'.-]{2,}$/.test((city || '').trim());
+    const INDIAN_STATES = new Set([
+      'Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand',
+      'Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab',
+      'Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal',
+      'Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'
+    ]);
+    const stateOk = INDIAN_STATES.has(state || '');
+    if (!addressOk || !mobileOk || !cityOk || !stateOk) {
+      return res.status(400).json({ error: 'Invalid address, city, state, or phone' });
+    }
+    // Replace phone with normalized version before saving
+    shippingAddress.phone = normalizedPhone;
+
     // Clean up items array and handle productId properly
     const cleanedItems = items.map(item => {
       let productId = item.productId;
